@@ -1,0 +1,9 @@
+# Grafana reads this file at startup and loads all dashboard files in
+# /etc/dashboards, which is the mount point of deploy/grafana/dashboards in
+# compose.yaml.
+apiVersion: 1
+providers:
+  - name: calculator
+    type: file
+    options:
+      path: /etc/dashboards

@@ -1,0 +1,15 @@
+# Inside the cluster, the server is reachable at http://calculator, because this
+# Service forwards port 80 to port 8080 of a ready pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: calculator
+  labels:
+    app.kubernetes.io/name: calculator
+spec:
+  selector:
+    app.kubernetes.io/name: calculator
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

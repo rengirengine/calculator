@@ -1,0 +1,10 @@
+# Grafana reads this file at startup and creates the Loki data source, whose
+# host name `loki` refers to the Loki service in compose.yaml.
+apiVersion: 1
+datasources:
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    # The panels of the dashboard refer to the data source by this uid.
+    uid: loki

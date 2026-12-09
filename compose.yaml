@@ -1,0 +1,60 @@
+# Docker Compose runs the image from the Dockerfile together with three
+# containers for its log.
+#
+#   calculator   the server, on http://localhost:8080
+#   alloy        reads the log of the calculator container from Docker and sends it to Loki
+#   loki         stores the log lines
+#   grafana      serves the dashboard from deploy/grafana/dashboards, on http://localhost:3000
+#
+# The containers are started with `docker compose up --build --detach` and
+# stopped with `docker compose down --volumes`, which also deletes their
+# volumes. To generate data for the dashboard,
+# `docker compose run --rm crosscheck` runs the Elixir cross-check, which sends
+# 240,000 requests in about one minute.
+
+services:
+  calculator:
+    build: .
+    ports:
+      - 127.0.0.1:8080:8080
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    volumes:
+      - ./deploy/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+
+  loki:
+    image: grafana/loki:3.7.11
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    ports:
+      - 127.0.0.1:3000:3000
+    environment:
+      # Grafana does not require a sign-in, which is acceptable because port
+      # 3000 is published on 127.0.0.1 only.
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/dashboards/calculator.json
+    volumes:
+      - ./deploy/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./deploy/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./deploy/grafana/dashboards:/etc/dashboards:ro
+    depends_on:
+      - loki
+
+  # `docker compose up` does not start this service, because the service has
+  # a profile. `docker compose run --rm crosscheck` runs it once.
+  crosscheck:
+    profiles: [crosscheck]
+    image: elixir:1.19
+    environment:
+      API_URL: http://calculator:8080
+      RUNS: '20000'
+    volumes:
+      - ./crosscheck:/crosscheck:ro
+    command: sh -c "mix local.hex --force && mix local.rebar --force && elixir /crosscheck/crosscheck.exs"
+    depends_on:
+      - calculator

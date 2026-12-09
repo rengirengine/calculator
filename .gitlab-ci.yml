@@ -1,0 +1,99 @@
+# The test stage runs the linters and the tests of both projects. Then the build
+# stage builds the container image and pushes it to the registry of this
+# project. Finally, the verify stage runs the end-to-end tests and the Elixir
+# cross-check against that image.
+
+stages: [test, build, verify]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+
+backend:
+  stage: test
+  image: golang:1.27
+  script:
+    - cd backend
+    # `test -z` fails if gofmt -l prints the names of files that are not
+    # formatted.
+    - test -z "$(gofmt -l .)"
+    - go vet ./...
+    - go test -race -coverprofile=coverage.out ./...
+    - go tool cover -func=coverage.out
+  # This expression extracts the percentage from the last line of the
+  # `go tool cover -func` output, which contains the total coverage.
+  coverage: '/^total:\s+\(statements\)\s+(\d+\.\d+)%/'
+
+frontend:
+  stage: test
+  image: node:24
+  script:
+    - cd frontend
+    - npm ci
+    - npm run format:check
+    - npm run lint
+    - npm run typecheck
+    - npm run coverage
+  # This expression extracts the percentage from a line such as
+  # "Lines        : 100% ( 175/175 )" in the summary that `npm run coverage`
+  # prints.
+  coverage: '/Lines\s*:\s*(\d+(?:\.\d+)?)%/'
+  artifacts:
+    reports:
+      # GitLab uses this report to mark covered and uncovered lines in merge
+      # request diffs.
+      coverage_report:
+        coverage_format: cobertura
+        path: frontend/coverage/cobertura-coverage.xml
+
+# The job is not named `image`, because GitLab reserves that name for a
+# keyword.
+container-image:
+  stage: build
+  image: docker:28
+  services:
+    - docker:28-dind
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build --tag "$IMAGE" .
+    - docker push "$IMAGE"
+
+# The jobs of the verify stage extend this template, which starts the image from
+# the build stage as a service container at http://calculator:8080.
+.against-the-image:
+  stage: verify
+  services:
+    - name: $IMAGE
+      alias: calculator
+
+end-to-end:
+  extends: .against-the-image
+  # The version of this image must be equal to the version of
+  # @playwright/test in frontend/package-lock.json.
+  image: mcr.microsoft.com/playwright:v1.65.2-noble
+  variables:
+    E2E_BASE_URL: http://calculator:8080
+  script:
+    - cd frontend
+    - npm ci
+    - npx playwright test
+  artifacts:
+    when: always
+    reports:
+      junit: frontend/e2e-results.xml
+    # These paths contain screenshots and traces of the failed tests.
+    paths:
+      - frontend/test-results
+    expire_in: 1 week
+
+crosscheck:
+  extends: .against-the-image
+  image: elixir:1.19
+  variables:
+    API_URL: http://calculator:8080
+    RUNS: '2000'
+  script:
+    # The elixir image does not include Hex, which the script requires to
+    # download its libraries.
+    - mix local.hex --force
+    - mix local.rebar --force
+    - elixir crosscheck/crosscheck.exs

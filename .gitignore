@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+/frontend/dist/
+/bin/
+
+# Test reports from `make coverage` and `make e2e`
+/frontend/coverage/
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/e2e-results.xml
+/backend/coverage.out
+/backend/coverage.html
+
+# Crash dump of the Erlang runtime
+erl_crash.dump
+
+# Local tooling
+.DS_Store
+.claude/

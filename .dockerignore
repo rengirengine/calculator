@@ -1,0 +1,18 @@
+# The image build uses only backend/ and frontend/, which is why the entries
+# below are excluded from the build context.
+.git
+.claude
+bin
+deploy
+docs
+crosscheck
+compose.yaml
+*.md
+**/node_modules
+**/.DS_Store
+frontend/dist
+frontend/coverage
+frontend/test-results
+frontend/playwright-report
+backend/coverage.out
+backend/coverage.html

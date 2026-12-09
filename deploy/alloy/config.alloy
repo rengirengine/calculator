@@ -1,0 +1,26 @@
+// Alloy runs with this configuration in compose.yaml. It reads the standard
+// output of the calculator container from Docker and sends each line to Loki
+// with the label app="calculator", because the queries of the Grafana dashboard
+// select the log stream {app="calculator"}.
+
+discovery.docker "calculator" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.service=calculator"]
+  }
+}
+
+loki.source.docker "calculator" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.docker.calculator.targets
+  labels     = {app = "calculator"}
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

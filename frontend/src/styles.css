@@ -1,0 +1,483 @@
+/*
+ * Archivo is the only typeface. Because its font files are part of the build
+ * output, the page does not load fonts from another server. Archivo is a
+ * variable font with a weight axis from 100 to 900 and a width axis from 62 to
+ * 125 percent.
+ *
+ * With `font-display: block`, the browser hides the text while the font file is
+ * loading instead of showing a fallback font. With a fallback font that has
+ * wider glyphs, the number could be wider than the display, because
+ * calculator/fit.ts calculates the size of the number from the glyph widths of
+ * Archivo.
+ */
+@font-face {
+  font-family: 'Archivo';
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+
+/*
+ * The interface has five colors. The elements in each color are listed in the
+ * comment after its variable. The four colors with `-lit` in their names are
+ * mixtures of two of the five colors. While the pointer is over a key or a
+ * history item, the `-lit` color replaces the color of the same name as its
+ * background.
+ */
+:root {
+  --ground: #88cfff; /* the page and the digit keys */
+  --paper: #ffffff; /* function keys and the history */
+  --plate: #eaff3d; /* the display and the equals key */
+  --ink: #0b1d5c; /* text, lines and the operator keys */
+  --alarm: #e5261a; /* the display after a failed calculation */
+
+  --ground-lit: color-mix(in oklab, var(--ground), var(--paper) 40%);
+  --paper-lit: color-mix(in oklab, var(--paper), var(--ground) 30%);
+  --plate-lit: color-mix(in oklab, var(--plate), var(--paper) 50%);
+  --ink-lit: color-mix(in oklab, var(--ink), var(--ground) 16%);
+
+  --rule: 2px; /* the width of every line */
+  --inset: 1.75rem; /* the distance between the side of a panel and its text */
+  --margin: clamp(1rem, 4vw, 3rem); /* the space around the sheet, from 40rem */
+
+  /* These variables contain the sizes of the keys and the display for window
+     widths from 40rem, where the calculator is nine key rows tall. The keypad
+     has six rows, whereas the display has the height of three rows and the two
+     lines between them.
+
+     --key-height is the largest height at which the calculator fits in the
+     window height (dvh) with a margin above and below it. The factor 10 is the
+     number of lines in that height, which consists of eight lines between the
+     nine rows and the two lines of the border. The key height is at least
+     3.5rem and at most 4.75rem.
+
+     The height is rounded down to a whole pixel, because with a fractional
+     height, Firefox drew some lines of the history one device pixel away from
+     the lines of the keypad. */
+  --key-width: 8.5rem;
+  --key-height: round(
+    down,
+    clamp(3.5rem, (100dvh - 2 * var(--margin) - 10 * var(--rule)) / 9, 4.75rem),
+    1px
+  );
+  --display-height: calc(3 * var(--key-height) + 2 * var(--rule));
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: 'Archivo', 'Arial Narrow', Arial, sans-serif;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--plate);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The lines between the keys are gaps of --rule between the children of the
+   containers, through which their --ink background is visible. */
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--rule);
+  background: var(--ink);
+}
+
+/* Below 40rem, the calculator is at least as tall as the window, with the
+   history below it. While the keypad has the height of its content, the display
+   has the remaining height, with a minimum of 10rem. */
+.calculator {
+  display: grid;
+  grid-template-rows: minmax(10rem, 1fr) auto;
+  gap: var(--rule);
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Display */
+
+/* The line box of the number is shorter than its glyphs. At the largest font
+   size, a comma extends about 21px below the line box. Therefore, the padding
+   below the number is larger than that distance. */
+.display {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 1.5rem var(--inset) var(--inset);
+  background: var(--plate);
+}
+
+.caption {
+  margin: 0;
+  min-height: 1.75rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: right;
+}
+
+/* Archivo does not have a radical sign, for which the browser uses the next
+   font in the list. In these two elements, the next font is the system font,
+   because the weight of its radical sign is close to the weight of the text.
+   The weight was compared on macOS only. */
+.caption,
+.history-expression {
+  font-family: 'Archivo', system-ui, sans-serif;
+}
+
+/* .readout is a size container, because the font size of the number is defined
+   in container units. 1cqi is 1 percent of the width of .readout, whereas 1cqb
+   is 1 percent of its height. */
+.readout {
+  container-type: size;
+  display: grid;
+  place-items: end;
+}
+
+/* The Display component sets --size and --stretch to the values that fit.ts
+   calculates. The second argument of min() limits the font size to 120 percent
+   of the height of .readout, which is the smaller value when the display is
+   short. */
+.readout output {
+  font-size: min(calc(var(--size) * 1cqi), 120cqb);
+  font-stretch: calc(var(--stretch) * 1%);
+  font-style: italic;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.8;
+  white-space: nowrap;
+}
+
+/* After a calculation has been pending for 300 milliseconds, the color of the
+   number has an alpha value of 40 percent. Because the change has a delay of
+   300 milliseconds and a duration of 0, the pixels of the display do not change
+   if the response arrives within 300 milliseconds.
+
+   The transition is on `color` instead of `opacity`, because browsers draw an
+   element with an opacity transition in a separate compositor layer from the
+   start of the delay. In that case, the number would be drawn again at the
+   start and at the end of every request, which is visible as a flicker. */
+.display[aria-busy='true'] output {
+  color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: color 0s 300ms;
+}
+
+.display[data-error='true'] {
+  background: var(--alarm);
+  color: var(--paper);
+}
+
+/* Keypad */
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: clamp(3.5rem, 10.5dvh, 5.5rem);
+  gap: var(--rule);
+}
+
+/* --face is the background color of a key, which changes to --lit while the
+   pointer is over the key. --mark is the text color of the key. */
+.key {
+  --face: var(--ground);
+  --mark: var(--ink);
+  --lit: var(--ground-lit);
+
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--face);
+  color: var(--mark);
+  /* The font properties are separate declarations instead of the `font`
+     shorthand because of Lightning CSS, which minifies the CSS in the build. If
+     the shorthand is used together with a font-stretch percentage, Lightning
+     CSS merges the percentage into the shorthand, which accepts only keywords
+     for font-stretch. As a result, browsers ignore the whole declaration. */
+  font-family: inherit;
+  font-size: 2rem;
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.key[data-wide] {
+  grid-column: span 2;
+}
+
+.key[data-look='function'] {
+  --face: var(--paper);
+  --lit: var(--paper-lit);
+  font-size: 1.5rem;
+}
+
+.key[data-look='operator'] {
+  --face: var(--ink);
+  --mark: var(--plate);
+  --lit: var(--ink-lit);
+}
+
+.key[data-look='equals'] {
+  --face: var(--plate);
+  --lit: var(--plate-lit);
+}
+
+/* In Archivo, the operator signs and the equals sign are lower than the middle
+   of a digit. The padding moves the signs up to the height at which the digits
+   in the same row are centered. */
+.key[data-look='operator'],
+.key[data-look='equals'] {
+  padding-bottom: 0.18em;
+  font-size: 2.25rem;
+}
+
+.key svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.key sup {
+  font-size: 0.6em;
+  line-height: 0;
+}
+
+@media (hover: hover) {
+  .key:hover {
+    background: var(--lit);
+  }
+}
+
+/* The two colors of a key are exchanged while its keyboard shortcut is held
+   down, which is the time during which the Keypad component sets data-held.
+
+   The keys do not have an :active style for a click or a tap, because :active
+   applies only from mousedown to mouseup. This interval is often shorter than
+   one frame, in which case browsers paint the style for some clicks and not for
+   others. */
+.key[data-held] {
+  background: var(--mark);
+  color: var(--face);
+}
+
+.key:focus-visible,
+.history button:focus-visible {
+  outline: 3px solid var(--mark, var(--ink));
+  outline-offset: -7px;
+}
+
+/* History */
+
+.history {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.history h2 {
+  margin: 0;
+  padding: 1.375rem var(--inset) 1rem;
+  font-size: 1.625rem;
+  font-stretch: 125%;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+/* The list items have a line below them, whereas the hint has a line above it.
+   The negative margin moves the hint up by the width of one line. Therefore, in
+   a full list, the line above the hint is at the position of the line below the
+   last visible item. */
+.history ol {
+  flex: 1;
+  margin: 0 0 calc(-1 * var(--rule));
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule) solid var(--ink);
+}
+
+.history li {
+  container-type: inline-size;
+  border-bottom: var(--rule) solid var(--ink);
+}
+
+.history button {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem var(--inset) 0.875rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .history button:hover {
+    background: var(--paper-lit);
+  }
+}
+
+/* The longest possible result text is −1.23456789012E−6144, which is 11.7em
+   wide at a stretch of 87.5 percent. The font size is 1.5rem unless the list is
+   too narrow for that text at 1.5rem. */
+.history-result {
+  font-size: min(1.5rem, (100cqi - 2 * var(--inset)) / 11.7);
+  font-stretch: 87.5%;
+  font-style: italic;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.history-empty,
+.history-hint {
+  margin: 0;
+  padding: 1.125rem var(--inset) 1.25rem;
+  border-top: var(--rule) solid var(--ink);
+  text-wrap: balance;
+}
+
+.history-empty {
+  flex: 1;
+}
+
+/* The names of the keyboard keys in the hint are set in the font of the hint at
+   weight 800. */
+.history-hint kbd {
+  font: inherit;
+  font-weight: 800;
+}
+
+/* The keyboard hint is hidden on devices whose pointer cannot hover, such as
+   phones and tablets, which usually do not have a physical keyboard. */
+@media (hover: none) {
+  .history-hint {
+    display: none;
+  }
+}
+
+/* From 40rem, the calculator and the history are centered in the window with a
+   fixed size and a border. */
+@media (min-width: 40rem) {
+  #root {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: var(--margin);
+  }
+
+  .sheet {
+    grid-template-columns: calc(4 * var(--key-width) + 3 * var(--rule));
+    border: var(--rule) solid var(--ink);
+    border-radius: 2rem;
+    overflow: hidden;
+  }
+
+  .calculator {
+    grid-template-rows: var(--display-height) auto;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  .keypad {
+    grid-auto-rows: var(--key-height);
+  }
+
+  /* The history has a fixed height, inside which a longer list scrolls.
+     Because the sheet has the same size with an empty history and with a
+     full one, the calculator does not move in the window when a result is
+     added.
+
+     The height is five key rows plus the four lines between them. The heading,
+     the list items and the hint have the height of a key row. */
+  .history {
+    height: calc(5 * var(--key-height) + 4 * var(--rule));
+  }
+
+  .history h2 {
+    height: var(--key-height);
+    padding-bottom: 0;
+  }
+
+  /* The list scrolls by whole items, so that the first visible item starts at
+     the line below the heading. */
+  .history ol {
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+  }
+
+  .history li {
+    scroll-snap-align: start;
+  }
+
+  .history button {
+    min-height: var(--key-height);
+    padding-block: 0;
+  }
+
+  .history-hint {
+    min-height: calc(var(--key-height) + var(--rule));
+    padding-block: 0.25rem;
+    align-content: center;
+  }
+}
+
+/* From 60rem, the history is on the right of the calculator. */
+@media (min-width: 60rem) {
+  /* The history is two and a half keys wide. */
+  .sheet {
+    grid-template-columns: calc(4 * var(--key-width) + 3 * var(--rule)) calc(2.5 * var(--key-width));
+  }
+
+  /* The history is as tall as the calculator. Therefore, the lines of the
+     history are at the same heights as the lines of the calculator. */
+  .history {
+    height: calc(var(--display-height) + 6 * var(--key-height) + 6 * var(--rule));
+  }
+}
