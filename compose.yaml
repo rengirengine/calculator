@@ -1,0 +1,47 @@
+# Runs the image with Postgres and a test email server.
+#
+#   docker compose up --build --detach --wait
+#
+#   http://localhost:8787   the app and the API
+#   http://localhost:8025   the emails with the sign-in codes
+#
+# Stop and delete the database:
+#
+#   docker compose down --volumes
+
+name: accountant-calculator
+
+services:
+  server:
+    build: .
+    ports:
+      - 127.0.0.1:8787:8787
+    environment:
+      DATABASE_URL: postgres://postgres:development@postgres:5432/postgres
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: Accountant Calculator <codes@example.com>
+      CODE_SECRET: development
+      PUBLISHER_NAME: Example
+      SUPPORT_EMAIL: support@example.com
+      # The end-to-end tests set this header.
+      CLIENT_ADDRESS_HEADER: X-Forwarded-For
+    depends_on:
+      - postgres
+      - mailpit
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: development
+    ports:
+      - 127.0.0.1:5433:5432
+    volumes:
+      - database:/var/lib/postgresql
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - 127.0.0.1:8025:8025
+
+volumes:
+  database:

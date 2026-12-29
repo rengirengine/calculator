@@ -1,0 +1,30 @@
+name: Store release
+
+# Start by hand for a tag such as v1.0.0. Requires the repository secret EXPO_TOKEN.
+# Expo uploads the builds to App Store Connect and the internal test track of
+# Google Play. Release them to users on the store websites.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/ci.yml
+
+  # Skipped for branches, because it needs the job above.
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --yes eas-cli@latest build --platform all --profile production --non-interactive --no-wait --auto-submit
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

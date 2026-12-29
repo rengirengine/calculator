@@ -1,0 +1,42 @@
+{
+  "name": "accountant-calculator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "api": "npm run dev --workspace apps/api",
+    "app": "npm run start --workspace apps/mobile",
+    "build:web": "npm run build:web --workspace apps/mobile",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint packages apps --max-warnings 0",
+    "typecheck": "tsc -p packages/core && tsc -p apps/api && tsc -p apps/mobile",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "e2e": "npm run e2e --workspace apps/mobile"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-check": "^5.0.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-worklets": "0.13.3"
+  }
+}

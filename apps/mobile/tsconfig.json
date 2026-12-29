@@ -1,0 +1,18 @@
+{
+  "extends": ["expo/tsconfig.base", "../../tsconfig.base.json"],
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node", "expo/types"]
+  },
+  "include": [
+    "app.config.ts",
+    "playwright.config.ts",
+    "src",
+    "e2e",
+    "test",
+    "store",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ]
+}

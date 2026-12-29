@@ -1,0 +1,8 @@
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/.expo
+apps/mobile/expo-env.d.ts
+apps/mobile/store/screenshots
+package-lock.json

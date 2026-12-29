@@ -1,0 +1,13 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "production": { "environment": "production", "autoIncrement": true, "node": "24.24.0" },
+    "preview": { "environment": "preview", "distribution": "internal", "node": "24.24.0" }
+  },
+  "submit": {
+    "production": {
+      "ios": { "metadataPath": "./store/store.config.js" },
+      "android": { "track": "internal" }
+    }
+  }
+}

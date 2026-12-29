@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  # Excludes tags. store-release.yml tests them.
+  push:
+    branches: ['**']
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run coverage
+        env:
+          # Replaces the embedded database in the API tests.
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+
+  # Tests the container image with Postgres and an email server.
+  end-to-end:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/mobile
+      - run: docker compose up --build --detach --wait
+      - run: npm run e2e
+        env:
+          E2E_BASE_URL: http://localhost:8787
+          MAILPIT_URL: http://localhost:8025
+      - name: Upload traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: apps/mobile/test-results
+          if-no-files-found: ignore
+          retention-days: 7

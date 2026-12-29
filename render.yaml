@@ -1,0 +1,44 @@
+# Runs the app on render.com. Render asks for the values marked `sync: false`.
+# RELEASE.md describes the setup.
+
+services:
+  - name: accountant-calculator
+    type: web
+    runtime: docker
+    # The free plan cannot send email and stops when nobody uses the app.
+    plan: 0.5c-512mb
+    # Permanent. The database must be in the same region.
+    region: frankfurt
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: accountant-calculator-database
+          property: connectionString
+      - key: CODE_SECRET
+        generateValue: true
+      - key: CLIENT_ADDRESS_HEADER
+        value: True-Client-IP
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: PUBLISHER_NAME
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: REVIEW_EMAIL
+        sync: false
+      - key: REVIEW_CODE
+        sync: false
+
+databases:
+  - name: accountant-calculator-database
+    plan: 0.1c-256mb
+    region: frankfurt
+    postgresMajorVersion: '18'
+    diskSizeGB: 1
+    storageAutoscalingEnabled: true
+    # Only the server can connect.
+    ipAllowList: []

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1d5c" />
+    <meta
+      name="description"
+      content="Tape calculator for accountants. Correct any line and open your saved calculations on every device."
+    />
+    <title>Accountant Calculator</title>
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        margin: 0;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      button,
+      a,
+      [role='button'],
+      [role='radio'],
+      [role='tab'] {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* The input row changes color instead. */
+      input {
+        outline: none;
+      }
+      /* Two rings, visible on every background color. */
+      :focus-visible:not(input) {
+        outline: 3px solid #0b1d5c;
+        outline-offset: -6px;
+        box-shadow: inset 0 0 0 3px #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Accountant Calculator requires JavaScript.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
